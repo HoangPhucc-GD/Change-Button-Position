@@ -4,28 +4,28 @@
 #include <string>
 #include <vector>
 
-// Du lieu gan vao tung nut (tu huy cung voi nut)
+// Data attached to each button (freed together with it)
 class ButtonState : public cocos2d::CCObject {
 public:
     std::string key;
-    cocos2d::CCNode* parent = nullptr; // chi dung de so sanh
+    cocos2d::CCNode* parent = nullptr; // only used for comparison
     layoutmath::Track track;
 };
 
-// Tim nut, dat ten co dinh cho nut va ap dung vi tri moi
+// Finds buttons, gives each a stable key and applies new positions
 class ButtonTracker {
 public:
     static ButtonTracker& get();
 
-    void restoreFrame(); // goi truoc khi game cap nhat
-    void applyFrame();   // goi sau khi game cap nhat
+    void restoreFrame(); // call before the game updates
+    void applyFrame();   // call after the game updates
 
     ButtonState* stateFor(cocos2d::CCMenuItem* item);
 
-    // Cac nut co the chinh tren man hinh (chi lop popup tren cung)
+    // Buttons that can be edited now (only the top popup layer)
     std::vector<cocos2d::CCMenuItem*> editableButtons(cocos2d::CCScene* scene);
 
-    // -1 neu khong co popup / menu tam dung
+    // -1 if there is no popup / pause menu
     static int topBlockingIndex(cocos2d::CCNode* scene);
     static cocos2d::CCRect worldRect(cocos2d::CCNode* node);
 

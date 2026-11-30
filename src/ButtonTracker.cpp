@@ -17,8 +17,8 @@ namespace {
         return std::string(node->getID().c_str());
     }
 
-    // Ten 1 doan trong "duong dan" cua nut.
-    // Co node ID -> dung ID. Khong co -> ten class + thu tu.
+    // One part of a button's "path".
+    // Uses the node ID, otherwise class name + order.
     std::string segmentFor(CCNode* node) {
         auto const id = idOf(node);
         std::string const type = typeid(*node).name();
@@ -33,7 +33,7 @@ namespace {
             if (id.empty() && type != typeid(*child).name()) continue;
             peers.push_back(child);
         }
-        // sap xep on dinh theo z: ket qua giong nhau du game da sort hay chua
+        // stable sort by z: same result whether or not the game sorted yet
         std::stable_sort(peers.begin(), peers.end(), [](CCNode* a, CCNode* b) {
             return a->getZOrder() < b->getZOrder();
         });
@@ -46,8 +46,8 @@ namespace {
         std::vector<std::string> parts;
         for (auto node = button; node; node = node->getParent()) {
             if (typeinfo_cast<CCScene*>(node)) break;
-            // Nut trong danh sach: khong tinh thu tu dong,
-            // chinh 1 dong se ap dung cho moi dong cung loai
+            // list cells: the row number is ignored, so moving a button
+            // in one cell moves it in every cell of the same type
             if (typeinfo_cast<TableViewCell*>(node)) {
                 parts.push_back(std::string("cell:") + typeid(*node).name());
                 break;
@@ -62,20 +62,20 @@ namespace {
         return key;
     }
 
-    // Duyet cay node theo thu tu ve. CCMenu chi nhan cham cho con truc tiep,
-    // nen chi can tim CCMenuItem ngay duoi CCMenu.
+    // Walk the tree in draw order. CCMenu only handles touches for direct
+    // children, so only CCMenuItems right under a CCMenu are buttons.
     template <class Fn>
     void walk(CCNode* node, Fn& fn) {
         if (!node || !node->isVisible() || node->getChildrenCount() == 0) return;
 
-        // nhanh khong the chua nut -> bo qua cho nhe may
+        // branches that can't contain buttons are skipped for performance
         if (typeinfo_cast<CCSpriteBatchNode*>(node) ||
             typeinfo_cast<CCLabelBMFont*>(node) ||
             typeinfo_cast<CCParticleSystem*>(node)) return;
 
         CCNode* skipped = nullptr;
         if (auto game = typeinfo_cast<GJBaseGameLayer*>(node)) {
-            skipped = game->m_objectLayer; // hang ngan object trong man choi
+            skipped = game->m_objectLayer; // thousands of level objects
         }
 
         bool const isMenu = typeinfo_cast<CCMenu*>(node) != nullptr;
@@ -108,7 +108,7 @@ void ButtonTracker::revert(CCMenuItem* item, ButtonState* state) {
 ButtonState* ButtonTracker::stateFor(CCMenuItem* item) {
     auto state = static_cast<ButtonState*>(item->getUserObject("state"_spr));
     if (state && state->parent == item->getParent()) return state;
-    // nut bi chuyen sang cha khac -> tao lai
+    // the button moved to another parent -> rebuild
     if (state) this->revert(item, state);
 
     auto fresh = new ButtonState();
@@ -117,7 +117,7 @@ ButtonState* ButtonTracker::stateFor(CCMenuItem* item) {
     auto const pos = item->getPosition();
     fresh->track = { { pos.x, pos.y }, { pos.x, pos.y } };
     item->setUserObject("state"_spr, fresh);
-    fresh->release(); // node dang giu
+    fresh->release(); // the node keeps it alive
     return fresh;
 }
 
@@ -138,7 +138,7 @@ void ButtonTracker::applyScene(CCScene* scene) {
         auto state = this->stateFor(item);
         auto offset = store.find(state->key);
         if (!offset) {
-            // phong khi nut bi an dung luc nguoi dung reset
+            // covers buttons that were hidden when the user reset them
             this->revert(item, state);
             return;
         }
@@ -154,13 +154,13 @@ void ButtonTracker::applyScene(CCScene* scene) {
 }
 
 void ButtonTracker::applyFrame() {
-    // chua chinh gi thi khong ton hieu nang
+    // no cost until something has been moved
     if (LayoutStore::get().empty() && !m_everApplied) return;
 
     auto scene = CCDirector::get()->getRunningScene();
     if (!scene) return;
     if (auto transition = typeinfo_cast<CCTransitionScene*>(scene)) {
-        // ap dung ca khi dang chuyen canh de nut khong bi "nhay"
+        // also apply during transitions so buttons don't jump
         this->applyScene(transition->m_pOutScene);
         this->applyScene(transition->m_pInScene);
         return;

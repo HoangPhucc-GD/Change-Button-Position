@@ -20,7 +20,7 @@ jobs:
         - name: Android64
           os: ubuntu-latest
           target: Android64
-        # Bo dau # neu ban can macOS hoac iOS
+        # Remove the # marks if you need macOS or iOS
         # - name: macOS
         #   os: macos-latest
         # - name: iOS

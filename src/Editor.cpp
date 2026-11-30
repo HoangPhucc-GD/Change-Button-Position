@@ -6,6 +6,7 @@
 #include <Geode/ui/OverlayManager.hpp>
 
 #include <algorithm>
+#include <cctype>
 
 using namespace geode::prelude;
 
@@ -23,18 +24,26 @@ namespace {
         return scene;
     }
 
-    // doi quang duong tren man hinh sang he toa do cua node cha
+    // convert a screen movement into the parent node's coordinates
     CCPoint toParentDelta(CCNode* parent, CCPoint const& from, CCPoint const& to) {
         auto const a = parent->convertToNodeSpace(from);
         auto const b = parent->convertToNodeSpace(to);
         return CCPoint(b.x - a.x, b.y - a.y);
     }
 
-    std::string shortName(std::string const& key) {
-        auto last = key.rfind('>');
-        if (last == std::string::npos || last == 0) return key;
-        auto previous = key.rfind('>', last - 1);
-        return previous == std::string::npos ? key : key.substr(previous + 1);
+    // readable name of a button, taken from the last part of its key
+    std::string friendlyName(std::string const& key) {
+        auto const split = key.rfind('>');
+        auto name = split == std::string::npos ? key : key.substr(split + 1);
+        if (!name.empty() && name.front() == '@') {
+            name.erase(0, 1);
+            // compiler type names look like "class X" or "21CCMenuItemSpriteExtra"
+            if (name.starts_with("class ")) name.erase(0, 6);
+            while (!name.empty() && std::isdigit(static_cast<unsigned char>(name.front()))) {
+                name.erase(0, 1);
+            }
+        }
+        return name;
     }
 }
 
@@ -53,7 +62,7 @@ float Editor::gridSize() const {
 }
 
 void Editor::ensureHud() {
-    // OverlayManager xoa con khi game nap lai texture -> tao HUD moi
+    // OverlayManager drops its children when textures reload -> new HUD
     if (m_hud && m_hud->getParent()) return;
     m_hud = Hud::create();
     OverlayManager::get()->addChild(m_hud.data(), 1000);
@@ -63,10 +72,13 @@ void Editor::ensureHud() {
         Mod::get()->getSavedValue<float>("float-x", 4.f),
         Mod::get()->getSavedValue<float>("float-y", win.height / 2)
     ));
-    m_hud->setToolbarAtTop(m_toolbarTop);
+    auto const fallback = m_hud->defaultPanelTopLeft();
+    m_hud->setCollapsed(m_collapsed);
+    m_hud->movePanel(CCPoint(
+        Mod::get()->getSavedValue<float>("panel-x", fallback.x),
+        Mod::get()->getSavedValue<float>("panel-y", fallback.y)
+    ));
     m_hud->setEditing(m_active);
-    if (m_grid) m_hud->setLabel(Action::Grid, "LUOI: BAT");
-    if (!m_hidden.empty()) m_hud->setLabel(Action::Layer, "HIEN LAI");
 }
 
 void Editor::toggle() {
@@ -80,7 +92,7 @@ void Editor::start() {
     if (!scene) return;
     this->ensureHud();
 
-    // dang choi ma chua tam dung -> tam dung de khong chet
+    // pause first when opened during gameplay, so the player doesn't die
     if (auto play = PlayLayer::get()) {
         if (ButtonTracker::topBlockingIndex(scene) < 0) play->pauseGame(false);
     }
@@ -90,7 +102,7 @@ void Editor::start() {
     m_selected = nullptr;
     m_confirmTimer = 0.f;
     m_hud->setEditing(true);
-    m_hud->setLabel(Action::ResetAll, "XOA HET");
+    this->updatePanel();
 }
 
 void Editor::stop() {
@@ -108,7 +120,7 @@ void Editor::tick(float dt) {
     this->ensureHud();
 
     auto scene = CCDirector::get()->getRunningScene();
-    // doi man hinh -> tu luu va thoat cho an toan
+    // the scene changed -> save and leave edit mode to be safe
     if (m_active && scene != m_scene.data()) this->stop();
 
     bool showFloating = Mod::get()->getSettingValue<bool>("show-floating-button");
@@ -120,10 +132,7 @@ void Editor::tick(float dt) {
     m_hud->setFloatingVisible(showFloating && !m_active);
     if (!m_active) return;
 
-    if (m_confirmTimer > 0.f) {
-        m_confirmTimer -= dt;
-        if (m_confirmTimer <= 0.f) m_hud->setLabel(Action::ResetAll, "XOA HET");
-    }
+    if (m_confirmTimer > 0.f) m_confirmTimer -= dt;
 
     auto& tracker = ButtonTracker::get();
     auto const buttons = tracker.editableButtons(m_scene.data());
@@ -131,22 +140,45 @@ void Editor::tick(float dt) {
         std::find(buttons.begin(), buttons.end(), m_selected.data()) == buttons.end()) {
         m_selected = nullptr;
     }
-    m_hud->drawOutlines(buttons, m_selected.data());
+    m_hud->drawOutlines(
+        buttons, m_selected.data(), m_drag == Drag::Button && m_moved
+    );
+    this->updatePanel();
+}
 
-    if (m_selected) {
-        auto state = tracker.stateFor(m_selected.data());
-        auto const offset = LayoutStore::get().find(state->key).value_or(CCPoint(0.f, 0.f));
-        m_hud->setInfo(fmt::format(
-            "{}  x:{:.1f} y:{:.1f}", shortName(state->key), offset.x, offset.y
-        ));
+void Editor::updatePanel() {
+    auto& store = LayoutStore::get();
+    bool const hasSelection = m_selected.data() != nullptr;
+    bool const hiding = !m_hidden.empty();
+    bool const hasPopup = ButtonTracker::topBlockingIndex(m_scene.data()) >= 0;
+    bool const confirming = m_confirmTimer > 0.f;
+
+    m_hud->setLabel(Action::Collapse, m_collapsed ? "+" : "-");
+    m_hud->setState(Action::Undo, store.canUndo(), false);
+    m_hud->setLabel(Action::Grid, m_grid ? "GRID: ON" : "GRID: OFF");
+    m_hud->setState(Action::Grid, true, m_grid);
+    m_hud->setLabel(Action::Layer, hiding ? "SHOW TOP" : "HIDE TOP");
+    m_hud->setState(Action::Layer, hiding || hasPopup, hiding);
+    for (auto action : { Action::ResetOne, Action::Left, Action::Down,
+                         Action::Right, Action::Up }) {
+        m_hud->setState(action, hasSelection, false);
     }
-    else {
-        m_hud->setInfo("Cham vao 1 nut roi keo");
+    m_hud->setLabel(Action::ResetAll, confirming ? "TAP AGAIN!" : "RESET ALL");
+    m_hud->setState(Action::ResetAll, true, confirming);
+
+    if (!hasSelection) {
+        m_hud->setStatus("Tap a button, then drag it");
+        return;
     }
+    auto state = ButtonTracker::get().stateFor(m_selected.data());
+    auto const offset = store.find(state->key).value_or(CCPoint(0.f, 0.f));
+    m_hud->setStatus(fmt::format(
+        "{}   X {:+.1f}  Y {:+.1f}", friendlyName(state->key), offset.x, offset.y
+    ));
 }
 
 CCMenuItem* Editor::pick(CCPoint const& world) {
-    // uu tien nut nho nhat de khong bi nut to che mat
+    // prefer the smallest button so large ones don't block it
     CCMenuItem* best = nullptr;
     float bestArea = 0.f;
     float selectedArea = -1.f;
@@ -160,7 +192,7 @@ CCMenuItem* Editor::pick(CCPoint const& world) {
             bestArea = area;
         }
     }
-    // nut dang chon duoc giu neu cung co voi nut tot nhat
+    // keep the current selection if it is about the same size as the best hit
     if (selectedArea >= 0.f && selectedArea <= bestArea * 1.05f) return m_selected.data();
     return best;
 }
@@ -169,7 +201,7 @@ void Editor::moveSelectedTo(CCPoint offset, bool useGrid) {
     if (!m_selected) return;
     auto state = ButtonTracker::get().stateFor(m_selected.data());
     if (useGrid && m_grid) {
-        // hut vi tri cuoi cung vao luoi de de can thang hang
+        // snap the final position to the grid so buttons line up
         auto const pos = m_selected->getPosition();
         auto const base = layoutmath::currentBase(state->track, { pos.x, pos.y });
         offset.x = layoutmath::snap(base.x + offset.x, this->gridSize()) - base.x;
@@ -199,19 +231,17 @@ void Editor::toggleTopLayer() {
     }
     int const top = ButtonTracker::topBlockingIndex(m_scene.data());
     if (top < 0) return;
-    // an lop tren cung (vd menu tam dung) de chinh nut o phia duoi
+    // hide the top layer (e.g. pause menu) to edit the buttons under it
     auto layer = static_cast<CCNode*>(m_scene->getChildren()->objectAtIndex(top));
     layer->setVisible(false);
     m_hidden.emplace_back(layer);
     m_selected = nullptr;
-    m_hud->setLabel(Action::Layer, "HIEN LAI");
 }
 
 void Editor::showHiddenLayers() {
     for (auto& layer : m_hidden) layer->setVisible(true);
     m_hidden.clear();
     m_selected = nullptr;
-    if (m_hud) m_hud->setLabel(Action::Layer, "AN LOP TREN");
 }
 
 void Editor::run(Action action) {
@@ -220,42 +250,35 @@ void Editor::run(Action action) {
     switch (action) {
         case Action::Done: this->stop(); break;
         case Action::Undo: store.undo(); break;
-        case Action::Grid:
-            m_grid = !m_grid;
-            m_hud->setLabel(Action::Grid, m_grid ? "LUOI: BAT" : "LUOI: TAT");
+        case Action::Grid: m_grid = !m_grid; break;
+        case Action::Collapse:
+            m_collapsed = !m_collapsed;
+            m_hud->setCollapsed(m_collapsed);
             break;
         case Action::Layer: this->toggleTopLayer(); break;
         case Action::ResetOne:
             if (m_selected) store.reset({ tracker.stateFor(m_selected.data())->key });
             break;
-        case Action::ResetScreen: {
+        case Action::ResetPage: {
             std::vector<std::string> keys;
             for (auto item : tracker.editableButtons(m_scene.data())) {
                 keys.push_back(tracker.stateFor(item)->key);
             }
-            store.reset(keys); // key trung chi duoc ghi 1 lan
+            store.reset(keys); // duplicate keys are only recorded once
             break;
         }
         case Action::ResetAll:
-            // phai bam 2 lan trong 3 giay
+            // needs two taps within 3 seconds
             if (m_confirmTimer > 0.f) {
                 store.resetAll();
                 m_confirmTimer = 0.f;
-                m_hud->setLabel(Action::ResetAll, "XOA HET");
             }
-            else {
-                m_confirmTimer = 3.f;
-                m_hud->setLabel(Action::ResetAll, "BAM LAI!");
-            }
+            else m_confirmTimer = 3.f;
             break;
         case Action::Left: this->nudge(-1.f, 0.f); break;
         case Action::Right: this->nudge(1.f, 0.f); break;
         case Action::Up: this->nudge(0.f, 1.f); break;
         case Action::Down: this->nudge(0.f, -1.f); break;
-        case Action::Swap:
-            m_toolbarTop = !m_toolbarTop;
-            m_hud->setToolbarAtTop(m_toolbarTop);
-            break;
         case Action::None: break;
     }
 }
@@ -264,7 +287,7 @@ bool Editor::handleTouch(CCTouch* touch, unsigned int type) {
     if (!m_ready || !m_hud) return false;
 
     if (type == TOUCH_BEGAN) {
-        // don du lieu cu neu lan cham truoc khong bao gio ket thuc
+        // clear stale data if an earlier touch never ended
         m_owned.erase(touch);
         if (touch == m_primary) {
             m_primary = nullptr;
@@ -273,7 +296,7 @@ bool Editor::handleTouch(CCTouch* touch, unsigned int type) {
         auto const world = touch->getLocation();
         if (!m_active && !m_hud->hitFloating(world)) return false;
         m_owned.insert(touch);
-        if (!m_primary) { // ngon tay thu 2 bi bo qua
+        if (!m_primary) { // a second finger is ignored
             m_primary = touch;
             this->touchBegan(world);
         }
@@ -305,9 +328,16 @@ void Editor::touchBegan(CCPoint const& world) {
         m_startFloating = m_hud->floatingPosition();
         return;
     }
-    if (m_hud->hitToolbar(world)) {
-        m_drag = Drag::Toolbar;
+    if (m_hud->hitPanel(world)) {
         m_pressed = m_hud->actionAt(world);
+        if (m_pressed != Action::None) {
+            m_drag = Drag::PanelButton;
+            m_hud->setPressed(m_pressed);
+        }
+        else { // empty space or title: drag the whole panel
+            m_drag = Drag::Panel;
+            m_startPanel = m_hud->panelTopLeft();
+        }
         return;
     }
     m_selected = this->pick(world);
@@ -321,12 +351,20 @@ void Editor::touchBegan(CCPoint const& world) {
 void Editor::touchMoved(CCPoint const& world) {
     float const dx = world.x - m_startTouch.x;
     float const dy = world.y - m_startTouch.y;
-    // cham nhe chi de chon, khong lam xe dich nut
+    // a light tap only selects and never nudges the button
     if (!m_moved && dx * dx + dy * dy < DRAG_THRESHOLD * DRAG_THRESHOLD) return;
     m_moved = true;
 
     if (m_drag == Drag::Floating) {
         m_hud->moveFloating(CCPoint(m_startFloating.x + dx, m_startFloating.y + dy));
+    }
+    else if (m_drag == Drag::Panel) {
+        m_hud->movePanel(CCPoint(m_startPanel.x + dx, m_startPanel.y + dy));
+    }
+    else if (m_drag == Drag::PanelButton) {
+        m_hud->setPressed(
+            m_hud->actionAt(world) == m_pressed ? m_pressed : Action::None
+        );
     }
     else if (m_drag == Drag::Button && m_selected && m_selected->getParent()) {
         auto const delta = toParentDelta(m_selected->getParent(), m_startTouch, world);
@@ -339,6 +377,7 @@ void Editor::touchMoved(CCPoint const& world) {
 void Editor::touchEnded(CCPoint const& world, bool cancelled) {
     auto const drag = m_drag;
     m_drag = Drag::None;
+    m_hud->setPressed(Action::None); // restore size before hit testing
 
     if (drag == Drag::Floating) {
         if (m_moved) {
@@ -351,7 +390,12 @@ void Editor::touchEnded(CCPoint const& world, bool cancelled) {
     else if (drag == Drag::Button && m_moved) {
         LayoutStore::get().pushUndo({ { m_dragKey, m_before } });
     }
-    else if (drag == Drag::Toolbar && !cancelled && m_active &&
+    else if (drag == Drag::Panel && m_moved) {
+        auto const pos = m_hud->panelTopLeft();
+        Mod::get()->setSavedValue<float>("panel-x", pos.x);
+        Mod::get()->setSavedValue<float>("panel-y", pos.y);
+    }
+    else if (drag == Drag::PanelButton && !cancelled && m_active &&
              m_pressed != Action::None && m_hud->actionAt(world) == m_pressed) {
         this->run(m_pressed);
     }

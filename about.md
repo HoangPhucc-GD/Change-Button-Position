@@ -1,6 +1,11 @@
-# Button Layout Editor
+# Change Button Position
 
-Keo tha de doi vi tri cac nut trong game.
+This mod can help you change position any button in game, this mod in testing phase so this mod can have some bugs
 
-- Cham nut noi **UI** (hoac bam **F8**) de bat che do chinh sua.
-- Keo nut den cho moi, bam **XONG** de luu.
+## How to use
+
+- Tap the **mod icon** button (or press **F8**) to open the editor.
+- Tap a button, then drag it to a new place.
+- Tap **DONE** to save.
+- Drag the panel to move it. Tap **-** to make it smaller.
+- To move gameplay buttons: pause, open the editor, then tap **HIDE TOP**.

@@ -5,7 +5,7 @@
 #include <unordered_set>
 #include <vector>
 
-// Trang thai che do chinh sua va xu ly cam ung
+// Edit mode state and touch handling
 class Editor {
 public:
     static Editor& get();
@@ -16,11 +16,11 @@ public:
     void toggle();
     void tick(float dt);
 
-    // true = mod da "nuot" lan cham nay, game khong nhan duoc
+    // true = the mod consumed this touch, the game never sees it
     bool handleTouch(cocos2d::CCTouch* touch, unsigned int type);
 
 private:
-    enum class Drag { None, Floating, Button, Toolbar };
+    enum class Drag { None, Floating, Button, PanelButton, Panel };
 
     void start();
     void stop();
@@ -36,6 +36,7 @@ private:
     void run(Action action);
     void toggleTopLayer();
     void showHiddenLayers();
+    void updatePanel();
     float gridSize() const;
 
     geode::Ref<Hud> m_hud;
@@ -46,10 +47,10 @@ private:
     bool m_ready = false;
     bool m_active = false;
     bool m_grid = false;
-    bool m_toolbarTop = true;
+    bool m_collapsed = false;
     float m_confirmTimer = 0.f;
 
-    // theo doi cac ngon tay mod dang giu
+    // fingers currently held by the mod
     std::unordered_set<cocos2d::CCTouch*> m_owned;
     cocos2d::CCTouch* m_primary = nullptr;
     Drag m_drag = Drag::None;
@@ -58,6 +59,7 @@ private:
     cocos2d::CCPoint m_startTouch;
     cocos2d::CCPoint m_startOffset;
     cocos2d::CCPoint m_startFloating;
+    cocos2d::CCPoint m_startPanel;
     LayoutStore::Offset m_before;
     std::string m_dragKey;
 };

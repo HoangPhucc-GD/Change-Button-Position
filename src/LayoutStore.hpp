@@ -5,7 +5,7 @@
 #include <unordered_map>
 #include <vector>
 
-// Luu do lech cua tung nut + lich su hoan tac
+// Saved offset of each button + undo history
 class LayoutStore {
 public:
     using Offset = std::optional<cocos2d::CCPoint>;
@@ -21,12 +21,13 @@ public:
     bool empty() const { return m_offsets.empty(); }
     Offset find(std::string const& key) const;
 
-    // set khong tu ghi lich su; goi pushUndo khi thao tac ket thuc
+    // set() does not record history; call pushUndo when the action ends
     void set(std::string const& key, Offset offset);
     void pushUndo(Step step);
     bool undo();
+    bool canUndo() const { return !m_history.empty(); }
 
-    // Xoa nhieu nut, tinh la 1 buoc hoan tac
+    // reset several buttons as a single undo step
     void reset(std::vector<std::string> const& keys);
     void resetAll();
 

@@ -1,13 +1,13 @@
 #pragma once
 #include <cmath>
 
-// Phan toan thuan tuy (khong phu thuoc game) de de kiem thu.
+// Pure math (no game code) so it can be unit tested.
 //
-// Y tuong: moi frame
-//   1. TRUOC khi game cap nhat: tra nut ve vi tri goc (restore)
-//   2. Game chay (animation, layout...) tren vi tri goc
-//   3. SAU do: cong do lech cua nguoi dung (apply), roi moi ve len man hinh
-// Nho vay do lech khong bao gio bi cong don.
+// Every frame:
+//   1. BEFORE the game updates: put the button back (restore)
+//   2. The game runs animations/layouts on the original position
+//   3. AFTER: add the user's offset (apply), then the frame is drawn
+// This way the offset can never stack up.
 namespace layoutmath {
 
     struct Vec {
@@ -16,17 +16,17 @@ namespace layoutmath {
     };
 
     struct Track {
-        Vec base;    // vi tri ma game muon
-        Vec applied; // vi tri gan nhat do mod ghi
+        Vec base;    // where the game wants it
+        Vec applied; // last position written by the mod
     };
 
     inline bool same(float a, float b) {
         return std::fabs(a - b) < 0.001f;
     }
 
-    // current = vi tri hien tai cua nut. Tra ve vi tri moi can dat.
+    // current = button position now. Returns the position to set.
     inline Vec apply(Track& t, Vec current, Vec offset) {
-        // Truc nao bi game doi thi lay gia tri moi lam goc
+        // an axis changed by the game becomes the new base
         if (!same(current.x, t.applied.x)) t.base.x = current.x;
         if (!same(current.y, t.applied.y)) t.base.y = current.y;
         t.applied = { t.base.x + offset.x, t.base.y + offset.y };
@@ -42,7 +42,7 @@ namespace layoutmath {
         return result;
     }
 
-    // vi tri goc hien tai, ke ca khi game vua di chuyen nut
+    // current base position, even if the game just moved the button
     inline Vec currentBase(Track const& t, Vec current) {
         return {
             same(current.x, t.applied.x) ? t.base.x : current.x,

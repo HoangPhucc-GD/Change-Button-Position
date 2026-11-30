@@ -30,7 +30,7 @@ class $modify(LayoutScheduler, CCScheduler) {
     }
 };
 
-// Chan cam ung ngay tai CCTouchDispatcher: khong phu thuoc touch priority
+// Catch touches at CCTouchDispatcher, independent of touch priority
 class $modify(LayoutTouches, CCTouchDispatcher) {
     static void onModify(auto& self) {
         if (!self.setHookPriorityPre("cocos2d::CCTouchDispatcher::touches", Priority::First)) {

@@ -11,7 +11,7 @@ namespace {
 }
 
 LayoutStore& LayoutStore::get() {
-    // co y khong delete: tranh loi thu tu huy khi thoat game
+    // never deleted on purpose: avoids destruction-order crashes on exit
     static auto* instance = new LayoutStore();
     return *instance;
 }
@@ -23,7 +23,7 @@ LayoutStore::Offset LayoutStore::find(std::string const& key) const {
 }
 
 void LayoutStore::set(std::string const& key, Offset offset) {
-    // do lech bang 0 thi coi nhu khong chinh
+    // a zero offset means "not moved"
     if (offset && std::fabs(offset->x) < 0.01f && std::fabs(offset->y) < 0.01f) {
         offset = std::nullopt;
     }
