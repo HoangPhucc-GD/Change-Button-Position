@@ -1,0 +1,63 @@
+#pragma once
+#include <Geode/Geode.hpp>
+#include "Hud.hpp"
+#include "LayoutStore.hpp"
+#include <unordered_set>
+#include <vector>
+
+// Trang thai che do chinh sua va xu ly cam ung
+class Editor {
+public:
+    static Editor& get();
+
+    void setReady();
+    bool isReady() const { return m_ready; }
+
+    void toggle();
+    void tick(float dt);
+
+    // true = mod da "nuot" lan cham nay, game khong nhan duoc
+    bool handleTouch(cocos2d::CCTouch* touch, unsigned int type);
+
+private:
+    enum class Drag { None, Floating, Button, Toolbar };
+
+    void start();
+    void stop();
+    void ensureHud();
+
+    void touchBegan(cocos2d::CCPoint const& world);
+    void touchMoved(cocos2d::CCPoint const& world);
+    void touchEnded(cocos2d::CCPoint const& world, bool cancelled);
+
+    cocos2d::CCMenuItem* pick(cocos2d::CCPoint const& world);
+    void moveSelectedTo(cocos2d::CCPoint offset, bool useGrid);
+    void nudge(float x, float y);
+    void run(Action action);
+    void toggleTopLayer();
+    void showHiddenLayers();
+    float gridSize() const;
+
+    geode::Ref<Hud> m_hud;
+    geode::Ref<cocos2d::CCScene> m_scene;
+    geode::Ref<cocos2d::CCMenuItem> m_selected;
+    std::vector<geode::Ref<cocos2d::CCNode>> m_hidden;
+
+    bool m_ready = false;
+    bool m_active = false;
+    bool m_grid = false;
+    bool m_toolbarTop = true;
+    float m_confirmTimer = 0.f;
+
+    // theo doi cac ngon tay mod dang giu
+    std::unordered_set<cocos2d::CCTouch*> m_owned;
+    cocos2d::CCTouch* m_primary = nullptr;
+    Drag m_drag = Drag::None;
+    bool m_moved = false;
+    Action m_pressed = Action::None;
+    cocos2d::CCPoint m_startTouch;
+    cocos2d::CCPoint m_startOffset;
+    cocos2d::CCPoint m_startFloating;
+    LayoutStore::Offset m_before;
+    std::string m_dragKey;
+};
