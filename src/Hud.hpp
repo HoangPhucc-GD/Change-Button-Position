@@ -1,11 +1,11 @@
 #pragma once
 #include <Geode/Geode.hpp>
-#include <Geode/ui/NineSlice.hpp>
+#include "Ui.hpp"
 #include <string>
 #include <vector>
 
 enum class Action {
-    None, Done, Collapse, Undo, Grid, Layer,
+    None, Done, Collapse, Saves, Undo, Grid, Layer,
     ResetOne, ResetPage, ResetAll, Left, Down, Right, Up
 };
 
@@ -45,13 +45,10 @@ protected:
 private:
     struct Entry {
         Action action = Action::None;
-        cocos2d::CCNode* node = nullptr;
-        geode::NineSlice* background = nullptr;
-        cocos2d::CCLabelBMFont* label = nullptr;
+        ui::Button parts;
         cocos2d::CCSprite* icon = nullptr;
         cocos2d::ccColor3B color{};
         cocos2d::ccColor3B highlight{};
-        float width = 0.f;
         std::string text;
         bool inBody = false;
         int look = -1; // cached enabled/highlight state
@@ -62,12 +59,14 @@ private:
         float x, float y, float width, float height, cocos2d::ccColor3B color
     );
     void addArrow(Action action, float x, float y, float rotation, char const* fallback);
+    void fitPanel();
     void outline(cocos2d::CCRect const& rect, float radius, cocos2d::ccColor4F color);
     cocos2d::CCPoint toDraw(float x, float y);
 
     cocos2d::CCDrawNode* m_draw = nullptr;
     cocos2d::CCNode* m_panel = nullptr;
-    geode::NineSlice* m_panelBackground = nullptr;
+    cocos2d::extension::CCScale9Sprite* m_panelBorder = nullptr;
+    cocos2d::extension::CCScale9Sprite* m_panelBackground = nullptr;
     cocos2d::CCNode* m_header = nullptr;
     cocos2d::CCNode* m_body = nullptr;
     cocos2d::CCNode* m_floating = nullptr;
@@ -76,4 +75,5 @@ private:
     std::vector<Entry> m_entries;
     float m_panelHeight = 0.f;
     bool m_collapsed = false;
+    bool m_editing = true; // starts "true" so the first setEditing(false) applies
 };

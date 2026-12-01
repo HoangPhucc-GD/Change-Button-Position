@@ -1,3 +1,10 @@
+# v1.2.0
+- New mod icon.
+- Saves: keep as many named layouts as you want and load them any time.
+- New editor panel look: framed panel, chunky buttons, colored groups.
+- SAVES button with its own icon.
+- Messages in the panel when you save, load or delete.
+
 # v1.1.0
 - Renamed to Change Button Position.
 - The whole mod is now in English.

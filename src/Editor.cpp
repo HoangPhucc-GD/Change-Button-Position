@@ -1,6 +1,8 @@
 #include "Editor.hpp"
 #include "ButtonTracker.hpp"
 #include "OffsetMath.hpp"
+#include "Popups.hpp"
+#include "SaveStore.hpp"
 
 #include <Geode/binding/PlayLayer.hpp>
 #include <Geode/ui/OverlayManager.hpp>
@@ -54,6 +56,7 @@ Editor& Editor::get() {
 
 void Editor::setReady() {
     LayoutStore::get().load();
+    SaveStore::get().load();
     m_ready = true;
 }
 
@@ -101,6 +104,7 @@ void Editor::start() {
     m_scene = scene;
     m_selected = nullptr;
     m_confirmTimer = 0.f;
+    m_flashTimer = 0.f;
     m_hud->setEditing(true);
     this->updatePanel();
 }
@@ -132,7 +136,14 @@ void Editor::tick(float dt) {
     m_hud->setFloatingVisible(showFloating && !m_active);
     if (!m_active) return;
 
+    // while one of the mod's popups is open, hide the panel and let the popup
+    // receive the touches (see handleTouch)
+    bool const suspended = popups::openCount() > 0;
+    m_hud->setEditing(!suspended);
+    if (suspended) return;
+
     if (m_confirmTimer > 0.f) m_confirmTimer -= dt;
+    if (m_flashTimer > 0.f) m_flashTimer -= dt;
 
     auto& tracker = ButtonTracker::get();
     auto const buttons = tracker.editableButtons(m_scene.data());
@@ -144,6 +155,15 @@ void Editor::tick(float dt) {
         buttons, m_selected.data(), m_drag == Drag::Button && m_moved
     );
     this->updatePanel();
+}
+
+void Editor::flash(std::string text) {
+    m_flash = std::move(text);
+    m_flashTimer = 3.f;
+}
+
+void Editor::openSaves() {
+    if (auto popup = SavesPopup::create(0)) popup->show();
 }
 
 void Editor::updatePanel() {
@@ -165,7 +185,13 @@ void Editor::updatePanel() {
     }
     m_hud->setLabel(Action::ResetAll, confirming ? "TAP AGAIN!" : "RESET ALL");
     m_hud->setState(Action::ResetAll, true, confirming);
+    m_hud->setState(Action::Saves, true, false);
 
+    // a recent message (saved, loaded, deleted) has priority over the hint
+    if (m_flashTimer > 0.f) {
+        m_hud->setStatus(m_flash);
+        return;
+    }
     if (!hasSelection) {
         m_hud->setStatus("Tap a button, then drag it");
         return;
@@ -251,6 +277,7 @@ void Editor::run(Action action) {
         case Action::Done: this->stop(); break;
         case Action::Undo: store.undo(); break;
         case Action::Grid: m_grid = !m_grid; break;
+        case Action::Saves: this->openSaves(); break;
         case Action::Collapse:
             m_collapsed = !m_collapsed;
             m_hud->setCollapsed(m_collapsed);
@@ -295,6 +322,8 @@ bool Editor::handleTouch(CCTouch* touch, unsigned int type) {
         }
         auto const world = touch->getLocation();
         if (!m_active && !m_hud->hitFloating(world)) return false;
+        // a popup of this mod is open: it needs the touches, so don't take them
+        if (m_active && popups::openCount() > 0) return false;
         m_owned.insert(touch);
         if (!m_primary) { // a second finger is ignored
             m_primary = touch;

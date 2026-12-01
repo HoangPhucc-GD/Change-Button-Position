@@ -9,6 +9,7 @@
 class LayoutStore {
 public:
     using Offset = std::optional<cocos2d::CCPoint>;
+    using Offsets = std::unordered_map<std::string, cocos2d::CCPoint>;
 
     struct Change {
         std::string key;
@@ -19,6 +20,7 @@ public:
     static LayoutStore& get();
 
     bool empty() const { return m_offsets.empty(); }
+    Offsets const& offsets() const { return m_offsets; }
     Offset find(std::string const& key) const;
 
     // set() does not record history; call pushUndo when the action ends
@@ -31,11 +33,14 @@ public:
     void reset(std::vector<std::string> const& keys);
     void resetAll();
 
+    // swap the whole layout for another one (a loaded save) as one undo step
+    void replaceAll(Offsets const& next);
+
     void load();
     void save();
 
 private:
-    std::unordered_map<std::string, cocos2d::CCPoint> m_offsets;
+    Offsets m_offsets;
     std::vector<Step> m_history;
     bool m_dirty = false;
 };

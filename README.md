@@ -6,7 +6,7 @@ This mod can help you change position any button in game, this mod in testing ph
 
 ## Features
 - Drag buttons in menus, popups, the pause menu, the editor and gameplay UI
-- Positions are saved
+- **Saves**: keep many named layouts and load them any time
 - Undo (up to 100 steps), reset one / current page / all
 - Grid snapping, arrow pad and alignment guides
 - Draggable editor panel that can be minimized
@@ -19,6 +19,14 @@ This mod can help you change position any button in game, this mod in testing ph
 
 **Gameplay buttons:** pause, open the editor, tap **HIDE TOP**, then drag.
 Don't press ESC or Space while editing (only mouse and touch are blocked).
+
+## Saves
+- **SAVES** (top of the panel) opens the list of saved layouts.
+- **SAVE** asks for a name. Leave it empty to get *Save 1*, *Save 2*, *Save 3*...
+  Names that already exist get a number, so a save is never overwritten by accident.
+- **LOAD** replaces the current layout with the saved one. **UNDO** brings your old layout back.
+- **DELETE** needs two taps (the second says SURE?).
+- Saves are stored with the mod's data, so they stay after you close the game.
 
 ## Limitations
 - Only `CCMenuItem` buttons (most GD buttons). Platformer joystick/buttons,
@@ -33,5 +41,4 @@ Needs GD 2.2091, Geode 6.0.0+ and Node IDs 1.24.0+.
 Android: `Android/media/com.geode.launcher/game/geode/mods/`
 Windows: `<Geometry Dash folder>/geode/mods/`
 
-To change the icon, replace both `logo.png` and `resources/mod-icon.png`
-(use a square image).
+To change the icon, replace `logo.png` and `resources/mod-icon.png` (square images).

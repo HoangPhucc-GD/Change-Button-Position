@@ -9,51 +9,21 @@ namespace {
     constexpr float PAD = 6.f;
     constexpr float GAP = 3.f;
     constexpr float ROW_H = 22.f;
-    constexpr float TOOL_W = 70.f;
+    constexpr float TOOL_W = 74.f;
     constexpr float ARROW_W = 26.f;
-    constexpr float SPLIT = 8.f;
+    constexpr float SPLIT = 10.f;
     constexpr float FOOTER_H = 12.f;
     constexpr float TOOLS_W = 3 * TOOL_W + 2 * GAP;
     constexpr float ARROWS_W = 3 * ARROW_W + 2 * GAP;
     constexpr float PANEL_W = PAD + TOOLS_W + SPLIT + ARROWS_W + PAD;
     constexpr float ROW2_Y = PAD + FOOTER_H + 2.f;
     constexpr float ROW1_Y = ROW2_Y + ROW_H + GAP;
-    constexpr float HEADER_Y = ROW1_Y + ROW_H + 4.f;
+    constexpr float HEADER_Y = ROW1_Y + ROW_H + 5.f;
     constexpr float FULL_H = HEADER_Y + ROW_H + PAD;
     constexpr float SMALL_H = ROW_H + PAD * 2;
+    constexpr float BORDER_W = 2.f;
 
     constexpr float FLOAT_SIZE = 32.f;
-    constexpr float CORNER_SCALE = .4f;
-
-    // colors taken from the mod icon: navy, cyan and yellow
-    ccColor3B const PANEL_COLOR = { 22, 31, 58 };
-    ccColor3B const BUTTON_COLOR = { 62, 80, 138 };
-    ccColor3B const ACTIVE_COLOR = { 16, 146, 170 };
-    ccColor3B const DONE_COLOR = { 52, 158, 82 };
-    ccColor3B const DANGER_COLOR = { 150, 54, 74 };
-    ccColor3B const CONFIRM_COLOR = { 232, 60, 70 };
-
-    // rounded rectangle made from GD's square02b texture
-    NineSlice* roundedBox(float width, float height, ccColor3B color, GLubyte opacity) {
-        auto box = NineSlice::create("square02b_001.png", CCRect{}, NineSlice::Insets{});
-        if (!box) return nullptr;
-        box->setScale(CORNER_SCALE);
-        box->setContentSize(CCSize(width / CORNER_SCALE, height / CORNER_SCALE));
-        box->setAnchorPoint(CCPoint(.5f, .5f));
-        box->setPosition(CCPoint(width / 2, height / 2));
-        box->setColor(color);
-        box->setOpacity(opacity);
-        return box;
-    }
-
-    // the mod icon, resized to the given size
-    CCSprite* modIcon(float size) {
-        auto sprite = CCSprite::create("mod-icon.png"_spr);
-        if (sprite && sprite->getContentSize().width > 0.f) {
-            sprite->setScale(size / sprite->getContentSize().width);
-        }
-        return sprite;
-    }
 }
 
 Hud* Hud::create() {
@@ -73,44 +43,39 @@ Hud::Entry& Hud::addButton(
     Entry entry;
     entry.action = action;
     entry.color = color;
-    entry.highlight = action == Action::ResetAll ? CONFIRM_COLOR : ACTIVE_COLOR;
-    entry.width = width;
+    entry.highlight = action == Action::ResetAll ? ui::CONFIRM : ui::ACTIVE;
     entry.text = text;
     entry.inBody = parent == m_body;
-
-    // centered anchor so the "pressed" scale shrinks toward the middle
-    entry.node = CCNode::create();
-    entry.node->setContentSize(CCSize(width, height));
-    entry.node->setAnchorPoint(CCPoint(.5f, .5f));
-    entry.node->setPosition(CCPoint(x + width / 2, y + height / 2));
-
-    entry.background = roundedBox(width, height, color, 255);
-    if (entry.background) entry.node->addChild(entry.background, 0);
-
-    entry.label = CCLabelBMFont::create(text, "bigFont.fnt");
-    entry.label->limitLabelWidth(width - 8.f, .38f, .1f);
-    entry.label->setPosition(CCPoint(width / 2, height / 2 + 1.f));
-    entry.node->addChild(entry.label, 1);
-
-    parent->addChild(entry.node);
+    entry.parts = ui::makeButton(text, width, height, color);
+    entry.parts.node->setPosition(CCPoint(x + width / 2, y + height / 2));
+    parent->addChild(entry.parts.node);
     m_entries.push_back(entry);
     return m_entries.back();
 }
 
 void Hud::addArrow(Action action, float x, float y, float rotation, char const* fallback) {
     auto& entry = this->addButton(
-        m_body, action, fallback, x, y, ARROW_W, ROW_H, BUTTON_COLOR
+        m_body, action, fallback, x, y, ARROW_W, ROW_H, ui::INDIGO
     );
     // GD's arrow points left; rotate it for the other directions
     auto arrow = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
     if (!arrow) return; // keep the text symbol instead
     auto const size = arrow->getContentSize();
-    arrow->setScale(15.f / std::max({ size.width, size.height, 1.f }));
+    arrow->setScale(14.f / std::max({ size.width, size.height, 1.f }));
     arrow->setRotation(rotation);
-    arrow->setPosition(CCPoint(ARROW_W / 2, ROW_H / 2));
-    entry.node->addChild(arrow, 2);
+    arrow->setPosition(CCPoint(ARROW_W / 2, ROW_H / 2 + 1.f));
+    entry.parts.node->addChild(arrow, 3);
     entry.icon = arrow;
-    entry.label->setVisible(false);
+    entry.parts.label->setVisible(false);
+}
+
+void Hud::fitPanel() {
+    // outer box = border color, inner box = dark fill, so the edge is a 2 pt frame
+    ui::resizeBox(m_panelBorder, PANEL_W, m_panelHeight);
+    ui::resizeBox(m_panelBackground, PANEL_W - BORDER_W * 2, m_panelHeight - BORDER_W * 2);
+    if (m_panelBackground) {
+        m_panelBackground->setPosition(CCPoint(PANEL_W / 2, m_panelHeight / 2));
+    }
 }
 
 bool Hud::init() {
@@ -122,40 +87,63 @@ bool Hud::init() {
 
     m_panel = CCNode::create();
     this->addChild(m_panel, 1);
-    m_panelBackground = roundedBox(PANEL_W, FULL_H, PANEL_COLOR, 232);
-    if (m_panelBackground) m_panel->addChild(m_panelBackground, 0);
+    m_panelBorder = ui::roundedBox(PANEL_W, FULL_H, ui::BORDER, 255);
+    m_panelBackground = ui::roundedBox(PANEL_W, FULL_H, ui::PANEL, 244);
+    if (m_panelBorder) m_panel->addChild(m_panelBorder, 0);
+    if (m_panelBackground) m_panel->addChild(m_panelBackground, 1);
 
     m_header = CCNode::create();
-    m_panel->addChild(m_header, 1);
+    m_panel->addChild(m_header, 2);
     m_body = CCNode::create();
-    m_panel->addChild(m_body, 1);
+    m_panel->addChild(m_body, 2);
 
-    // header: icon, title, DONE, minimize
-    if (auto icon = modIcon(18.f)) {
-        icon->setPosition(CCPoint(PAD + 10.f, ROW_H / 2));
+    // header: a lighter strip with the icon, the title and the main buttons
+    if (auto strip = ui::roundedBox(PANEL_W - 10.f, ROW_H + 6.f, ui::HEADER, 255)) {
+        strip->setPosition(CCPoint(PANEL_W / 2, ROW_H / 2));
+        m_header->addChild(strip, -1);
+    }
+    if (auto icon = ui::modIcon(18.f)) {
+        icon->setPosition(CCPoint(PAD + 11.f, ROW_H / 2));
         m_header->addChild(icon);
     }
-    constexpr float SMALL_W = 24.f;
-    constexpr float DONE_W = 56.f;
-    float const collapseX = PANEL_W - PAD - SMALL_W;
+    constexpr float COLLAPSE_W = 24.f;
+    constexpr float DONE_W = 52.f;
+    constexpr float SAVES_W = 66.f;
+    float const collapseX = PANEL_W - PAD - COLLAPSE_W;
     float const doneX = collapseX - GAP - DONE_W;
-    float const titleX = PAD + 23.f;
+    float const savesX = doneX - GAP - SAVES_W;
+    float const titleX = PAD + 24.f;
     auto title = CCLabelBMFont::create("Change Button Position", "goldFont.fnt");
-    title->limitLabelWidth(doneX - titleX - 5.f, .5f, .1f);
+    title->limitLabelWidth(savesX - titleX - 5.f, .5f, .1f);
     title->setAnchorPoint(CCPoint(0.f, .5f));
     title->setPosition(CCPoint(titleX, ROW_H / 2 + 1.f));
     m_header->addChild(title);
-    this->addButton(m_header, Action::Done, "DONE", doneX, 0.f, DONE_W, ROW_H, DONE_COLOR);
-    this->addButton(m_header, Action::Collapse, "-", collapseX, 0.f, SMALL_W, ROW_H, BUTTON_COLOR);
 
-    // tools, 3 per row
+    auto& saves = this->addButton(m_header, Action::Saves, "SAVES", savesX, 0.f, SAVES_W, ROW_H, ui::GOLD);
+    if (auto folder = ui::savesIcon(15.f)) {
+        folder->setPosition(CCPoint(12.f, ROW_H / 2 + 1.f));
+        saves.parts.node->addChild(folder, 3);
+        saves.icon = folder;
+        saves.parts.label->limitLabelWidth(SAVES_W - 8.f - 20.f, .38f, .1f);
+        saves.parts.label->setPositionX(SAVES_W / 2 + 8.f);
+    }
+    this->addButton(m_header, Action::Done, "DONE", doneX, 0.f, DONE_W, ROW_H, ui::GREEN);
+    this->addButton(m_header, Action::Collapse, "-", collapseX, 0.f, COLLAPSE_W, ROW_H, ui::STEEL);
+
+    // thin accent line under the header
+    if (auto line = CCLayerColor::create(ccc4(0, 220, 255, 110), PANEL_W - 20.f, 1.f)) {
+        line->setPosition(CCPoint(10.f, HEADER_Y - 3.f));
+        m_body->addChild(line, 0);
+    }
+
+    // tools, 3 per row; colors group them: steel = view, orange = reset
     auto column = [](int i) { return PAD + i * (TOOL_W + GAP); };
-    this->addButton(m_body, Action::Undo, "UNDO", column(0), ROW1_Y, TOOL_W, ROW_H, BUTTON_COLOR);
-    this->addButton(m_body, Action::Grid, "GRID: OFF", column(1), ROW1_Y, TOOL_W, ROW_H, BUTTON_COLOR);
-    this->addButton(m_body, Action::Layer, "HIDE TOP", column(2), ROW1_Y, TOOL_W, ROW_H, BUTTON_COLOR);
-    this->addButton(m_body, Action::ResetOne, "RESET ONE", column(0), ROW2_Y, TOOL_W, ROW_H, BUTTON_COLOR);
-    this->addButton(m_body, Action::ResetPage, "RESET PAGE", column(1), ROW2_Y, TOOL_W, ROW_H, BUTTON_COLOR);
-    this->addButton(m_body, Action::ResetAll, "RESET ALL", column(2), ROW2_Y, TOOL_W, ROW_H, DANGER_COLOR);
+    this->addButton(m_body, Action::Undo, "UNDO", column(0), ROW1_Y, TOOL_W, ROW_H, ui::STEEL);
+    this->addButton(m_body, Action::Grid, "GRID: OFF", column(1), ROW1_Y, TOOL_W, ROW_H, ui::STEEL);
+    this->addButton(m_body, Action::Layer, "HIDE TOP", column(2), ROW1_Y, TOOL_W, ROW_H, ui::STEEL);
+    this->addButton(m_body, Action::ResetOne, "RESET ONE", column(0), ROW2_Y, TOOL_W, ROW_H, ui::WARM);
+    this->addButton(m_body, Action::ResetPage, "RESET PAGE", column(1), ROW2_Y, TOOL_W, ROW_H, ui::WARM);
+    this->addButton(m_body, Action::ResetAll, "RESET ALL", column(2), ROW2_Y, TOOL_W, ROW_H, ui::DANGER);
 
     // arrow pad, laid out like keyboard arrow keys
     float const padX = PAD + TOOLS_W + SPLIT;
@@ -171,7 +159,7 @@ bool Hud::init() {
     // floating button = mod icon
     m_floating = CCNode::create();
     m_floating->setContentSize(CCSize(FLOAT_SIZE, FLOAT_SIZE));
-    if (auto icon = modIcon(FLOAT_SIZE)) {
+    if (auto icon = ui::modIcon(FLOAT_SIZE)) {
         icon->setPosition(CCPoint(FLOAT_SIZE / 2, FLOAT_SIZE / 2));
         icon->setOpacity(225);
         m_floating->addChild(icon);
@@ -192,6 +180,8 @@ bool Hud::init() {
 }
 
 void Hud::setEditing(bool editing) {
+    if (m_editing == editing) return;
+    m_editing = editing;
     m_panel->setVisible(editing);
     m_draw->setVisible(editing);
     if (!editing) {
@@ -229,7 +219,7 @@ Action Hud::actionAt(CCPoint const& world) {
     if (!m_panel->isVisible()) return Action::None;
     for (auto const& entry : m_entries) {
         if (entry.inBody && m_collapsed) continue;
-        if (ButtonTracker::worldRect(entry.node).containsPoint(world)) {
+        if (ButtonTracker::worldRect(entry.parts.node).containsPoint(world)) {
             return entry.action;
         }
     }
@@ -263,21 +253,17 @@ void Hud::setCollapsed(bool collapsed) {
     m_collapsed = collapsed;
     m_panelHeight = collapsed ? SMALL_H : FULL_H;
     m_panel->setContentSize(CCSize(PANEL_W, m_panelHeight));
-    if (m_panelBackground) {
-        m_panelBackground->setContentSize(
-            CCSize(PANEL_W / CORNER_SCALE, m_panelHeight / CORNER_SCALE)
-        );
-        m_panelBackground->setPosition(CCPoint(PANEL_W / 2, m_panelHeight / 2));
-    }
+    this->fitPanel();
     m_header->setPosition(CCPoint(0.f, collapsed ? PAD : HEADER_Y));
     m_body->setVisible(!collapsed);
     if (hadSize) this->movePanel(topLeft);
 }
 
 void Hud::setPressed(Action action) {
-    for (auto const& entry : m_entries) {
+    for (auto& entry : m_entries) {
         bool const pressed = action != Action::None && entry.action == action;
-        entry.node->setScale(pressed ? .92f : 1.f);
+        ui::setButtonPressed(entry.parts, pressed);
+        entry.parts.node->setScale(pressed ? .96f : 1.f);
     }
 }
 
@@ -286,11 +272,8 @@ void Hud::setState(Action action, bool enabled, bool highlighted) {
     for (auto& entry : m_entries) {
         if (entry.action != action || entry.look == look) continue;
         entry.look = look;
-        if (entry.background) {
-            entry.background->setColor(highlighted ? entry.highlight : entry.color);
-            entry.background->setOpacity(enabled ? 255 : 90);
-        }
-        entry.label->setOpacity(enabled ? 255 : 110);
+        ui::setButtonColor(entry.parts, highlighted ? entry.highlight : entry.color);
+        ui::setButtonOpacity(entry.parts, enabled ? 255 : 90);
         if (entry.icon) entry.icon->setOpacity(enabled ? 255 : 90);
     }
 }
@@ -300,8 +283,10 @@ void Hud::setLabel(Action action, std::string const& text) {
         // only rebuild the label when the text really changes
         if (entry.action != action || entry.text == text) continue;
         entry.text = text;
-        entry.label->setString(text.c_str());
-        entry.label->limitLabelWidth(entry.width - 8.f, .38f, .1f);
+        ui::setButtonText(entry.parts, text);
+        if (entry.icon && action == Action::Saves) {
+            entry.parts.label->setPositionX(entry.parts.width / 2 + 8.f);
+        }
     }
 }
 

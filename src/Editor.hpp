@@ -2,6 +2,7 @@
 #include <Geode/Geode.hpp>
 #include "Hud.hpp"
 #include "LayoutStore.hpp"
+#include <string>
 #include <unordered_set>
 #include <vector>
 
@@ -15,6 +16,9 @@ public:
 
     void toggle();
     void tick(float dt);
+
+    // short message shown in the panel's status line
+    void flash(std::string text);
 
     // true = the mod consumed this touch, the game never sees it
     bool handleTouch(cocos2d::CCTouch* touch, unsigned int type);
@@ -37,6 +41,7 @@ private:
     void toggleTopLayer();
     void showHiddenLayers();
     void updatePanel();
+    void openSaves();
     float gridSize() const;
 
     geode::Ref<Hud> m_hud;
@@ -49,6 +54,8 @@ private:
     bool m_grid = false;
     bool m_collapsed = false;
     float m_confirmTimer = 0.f;
+    std::string m_flash;
+    float m_flashTimer = 0.f;
 
     // fingers currently held by the mod
     std::unordered_set<cocos2d::CCTouch*> m_owned;

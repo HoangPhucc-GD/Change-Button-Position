@@ -64,6 +64,27 @@ void LayoutStore::resetAll() {
     this->reset(keys);
 }
 
+void LayoutStore::replaceAll(Offsets const& next) {
+    // copy first: `next` may point into data that set() could touch
+    Offsets const target = next;
+    Step step;
+    for (auto const& [key, old] : m_offsets) {
+        auto it = target.find(key);
+        bool const same = it != target.end() &&
+            std::fabs(it->second.x - old.x) < 0.001f &&
+            std::fabs(it->second.y - old.y) < 0.001f;
+        if (!same) step.push_back({ key, old });
+    }
+    for (auto const& [key, point] : target) {
+        if (!m_offsets.contains(key)) step.push_back({ key, std::nullopt });
+    }
+    for (auto const& change : step) {
+        auto it = target.find(change.key);
+        this->set(change.key, it == target.end() ? Offset{} : Offset{ it->second });
+    }
+    this->pushUndo(std::move(step));
+}
+
 void LayoutStore::load() {
     auto data = Mod::get()->getSavedValue<SaveData>("offsets");
     m_offsets.clear();
