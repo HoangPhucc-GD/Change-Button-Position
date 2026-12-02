@@ -9,7 +9,7 @@ namespace {
     constexpr float PAD = 6.f;
     constexpr float GAP = 3.f;
     constexpr float ROW_H = 22.f;
-    constexpr float TOOL_W = 74.f;
+    constexpr float TOOL_W = 78.f;
     constexpr float ARROW_W = 26.f;
     constexpr float SPLIT = 10.f;
     constexpr float FOOTER_H = 12.f;
@@ -23,7 +23,8 @@ namespace {
     constexpr float SMALL_H = ROW_H + PAD * 2;
     constexpr float BORDER_W = 2.f;
 
-    constexpr float FLOAT_SIZE = 32.f;
+    constexpr float FLOAT_SIZE = 36.f; // whole button, including the black outline
+    constexpr float OUTLINE = 2.f;     // thickness of the black outline
 
     // Every node made by this mod gets an ID prefixed with the mod ID (via _spr),
     // so other mods can find them and they never clash with other nodes.
@@ -32,6 +33,7 @@ namespace {
             case Action::Done: node->setID("done-button"_spr); break;
             case Action::Collapse: node->setID("collapse-button"_spr); break;
             case Action::Saves: node->setID("saves-button"_spr); break;
+            case Action::Info: node->setID("info-button"_spr); break;
             case Action::Undo: node->setID("undo-button"_spr); break;
             case Action::Grid: node->setID("grid-button"_spr); break;
             case Action::Layer: node->setID("hide-top-button"_spr); break;
@@ -136,17 +138,20 @@ bool Hud::init() {
     constexpr float COLLAPSE_W = 24.f;
     constexpr float DONE_W = 52.f;
     constexpr float SAVES_W = 66.f;
+    constexpr float INFO_W = 22.f;
     float const collapseX = PANEL_W - PAD - COLLAPSE_W;
     float const doneX = collapseX - GAP - DONE_W;
     float const savesX = doneX - GAP - SAVES_W;
+    float const infoX = savesX - GAP - INFO_W;
     float const titleX = PAD + 24.f;
     auto title = CCLabelBMFont::create("Change Button Position", "goldFont.fnt");
-    title->limitLabelWidth(savesX - titleX - 5.f, .5f, .1f);
+    title->limitLabelWidth(infoX - titleX - 5.f, .5f, .1f);
     title->setID("title"_spr);
     title->setAnchorPoint(CCPoint(0.f, .5f));
     title->setPosition(CCPoint(titleX, ROW_H / 2 + 1.f));
     m_header->addChild(title);
 
+    this->addButton(m_header, Action::Info, "i", infoX, 0.f, INFO_W, ROW_H, ui::INFO);
     auto& saves = this->addButton(m_header, Action::Saves, "SAVES", savesX, 0.f, SAVES_W, ROW_H, ui::GOLD);
     if (auto folder = ui::savesIcon(15.f)) {
         folder->setPosition(CCPoint(12.f, ROW_H / 2 + 1.f));
@@ -189,16 +194,24 @@ bool Hud::init() {
     m_floating = CCNode::create();
     m_floating->setID("floating-button"_spr);
     m_floating->setContentSize(CCSize(FLOAT_SIZE, FLOAT_SIZE));
-    if (auto icon = ui::modIcon(FLOAT_SIZE)) {
+    // a soft shadow, then a black outline, then the icon on top
+    if (auto shadow = ui::roundedBox(FLOAT_SIZE + 4.f, FLOAT_SIZE + 4.f, ui::BLACK, 70, .12f)) {
+        shadow->setPosition(CCPoint(FLOAT_SIZE / 2, FLOAT_SIZE / 2));
+        m_floating->addChild(shadow, 0);
+    }
+    if (auto outline = ui::roundedBox(FLOAT_SIZE, FLOAT_SIZE, ui::BLACK, 255, .12f)) {
+        outline->setPosition(CCPoint(FLOAT_SIZE / 2, FLOAT_SIZE / 2));
+        m_floating->addChild(outline, 1);
+    }
+    if (auto icon = ui::modIcon(FLOAT_SIZE - OUTLINE * 2)) {
         icon->setPosition(CCPoint(FLOAT_SIZE / 2, FLOAT_SIZE / 2));
-        icon->setOpacity(225);
-        m_floating->addChild(icon);
+        m_floating->addChild(icon, 2);
     }
     else {
         auto text = CCLabelBMFont::create("CBP", "bigFont.fnt");
         text->setScale(.4f);
         text->setPosition(CCPoint(FLOAT_SIZE / 2, FLOAT_SIZE / 2));
-        m_floating->addChild(text);
+        m_floating->addChild(text, 2);
     }
     this->addChild(m_floating, 2);
 

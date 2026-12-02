@@ -27,14 +27,14 @@ namespace ui {
     }
 
     extension::CCScale9Sprite* roundedBox(
-        float width, float height, ccColor3B color, GLubyte opacity
+        float width, float height, ccColor3B color, GLubyte opacity, float cornerScale
     ) {
         auto box = extension::CCScale9Sprite::create(
             "square02b_001.png", CCRect(0.f, 0.f, 80.f, 80.f)
         );
         if (!box) return nullptr;
         box->setAnchorPoint(CCPoint(.5f, .5f));
-        box->setScale(CORNER_SCALE);
+        box->setScale(cornerScale > 0.f ? cornerScale : CORNER_SCALE);
         box->setColor(color);
         box->setOpacity(opacity);
         resizeBox(box, width, height);
@@ -43,7 +43,9 @@ namespace ui {
 
     void resizeBox(extension::CCScale9Sprite* box, float width, float height) {
         if (!box) return;
-        box->setContentSize(CCSize(width / CORNER_SCALE, height / CORNER_SCALE));
+        // the box keeps its own corner scale, so use it instead of the default
+        float const scale = box->getScale() > 0.f ? box->getScale() : CORNER_SCALE;
+        box->setContentSize(CCSize(width / scale, height / scale));
         box->setPosition(CCPoint(width / 2, height / 2));
     }
 

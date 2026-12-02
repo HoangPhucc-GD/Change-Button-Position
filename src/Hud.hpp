@@ -5,7 +5,7 @@
 #include <vector>
 
 enum class Action {
-    None, Done, Collapse, Saves, Undo, Grid, Layer,
+    None, Done, Collapse, Saves, Info, Undo, Grid, Layer,
     ResetOne, ResetPage, ResetAll, Left, Down, Right, Up
 };
 

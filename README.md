@@ -14,7 +14,7 @@ This mod lets you move most of the game's buttons, and it is still in testing, s
 
 ## How to use
 1. Tap the mod icon button (drag it to move it), or press **F8**.
-2. Tap a button (yellow box), then drag it.
+2. Tap a button (yellow box), then drag it. Tap **i** in the panel for a quick guide.
 3. Tap **DONE** to save.
 
 **Gameplay buttons:** pause, open the editor, tap **HIDE TOP**, then drag.
@@ -33,6 +33,9 @@ See [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
 
 ## Development
 This mod was written with the help of an AI assistant (Claude, by Anthropic).
+
+## Community
+Questions, ideas and bug reports: [Discord](https://discord.gg/xppM27hKrt).
 
 ## Limitations
 - Only `CCMenuItem` buttons (most GD buttons). Platformer joystick/buttons,

@@ -19,12 +19,17 @@ namespace ui {
     inline cocos2d::ccColor3B const ACTIVE = { 0, 160, 190 };
     inline cocos2d::ccColor3B const ROW = { 24, 38, 82 };
     inline cocos2d::ccColor3B const SOFT_TEXT = { 150, 172, 224 };
+    inline cocos2d::ccColor3B const INFO = { 52, 138, 214 };
+    inline cocos2d::ccColor3B const DISCORD = { 88, 101, 242 };
+    inline cocos2d::ccColor3B const BLACK = { 0, 0, 0 };
 
     cocos2d::ccColor3B darker(cocos2d::ccColor3B color, float factor = .6f);
 
-    // rounded rectangle made from GD's square02b texture, centered at (w/2, h/2)
+    // rounded rectangle made from GD's square02b texture, centered at (w/2, h/2).
+    // cornerScale <= 0 uses the default; a smaller number gives tighter corners.
     cocos2d::extension::CCScale9Sprite* roundedBox(
-        float width, float height, cocos2d::ccColor3B color, GLubyte opacity
+        float width, float height, cocos2d::ccColor3B color, GLubyte opacity,
+        float cornerScale = -1.f
     );
     void resizeBox(cocos2d::extension::CCScale9Sprite* box, float width, float height);
 

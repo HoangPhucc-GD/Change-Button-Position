@@ -37,7 +37,7 @@ changes and relative animations, and check the offset never grows.
 | `SaveStore` | Named copies of a whole layout (Save 1, Save 2, ...) |
 | `Editor` | Edit mode: selecting, dragging, nudging, reset, touch handling |
 | `Hud` | The floating icon, the panel and the outlines (drawing only) |
-| `Popups` | The Saves list and the name popup (Geode `Popup`) |
+| `Popups` | The Saves list, the name popup and the "How to use" popup (Geode `Popup`) |
 | `Ui` | Colors and the shared button look |
 
 ## Finding the same button again

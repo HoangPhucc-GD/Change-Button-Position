@@ -166,6 +166,10 @@ void Editor::openSaves() {
     if (auto popup = SavesPopup::create(0)) popup->show();
 }
 
+void Editor::openInfo() {
+    if (auto popup = InfoPopup::create()) popup->show();
+}
+
 void Editor::updatePanel() {
     auto& store = LayoutStore::get();
     bool const hasSelection = m_selected.data() != nullptr;
@@ -278,6 +282,7 @@ void Editor::run(Action action) {
         case Action::Undo: store.undo(); break;
         case Action::Grid: m_grid = !m_grid; break;
         case Action::Saves: this->openSaves(); break;
+        case Action::Info: this->openInfo(); break;
         case Action::Collapse:
             m_collapsed = !m_collapsed;
             m_hud->setCollapsed(m_collapsed);

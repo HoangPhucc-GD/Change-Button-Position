@@ -3,6 +3,8 @@
 #include "LayoutStore.hpp"
 #include "SaveStore.hpp"
 
+#include <Geode/utils/web.hpp>
+
 #include <algorithm>
 
 using namespace geode::prelude;
@@ -21,6 +23,11 @@ namespace {
     // name popup
     constexpr float NAME_W = 300.f;
     constexpr float NAME_H = 170.f;
+
+    // info popup
+    constexpr float INFO_W = 340.f;
+    constexpr float INFO_H = 262.f;
+    char const* const DISCORD_URL = "https://discord.gg/xppM27hKrt";
 
     // popup coordinates (origin bottom-left) -> offset from the popup center
     CCPoint fromCenter(float width, float height, float x, float y) {
@@ -227,6 +234,80 @@ void SavesPopup::onSave() {
 void SavesPopup::reopen(int page) {
     this->onClose(nullptr);
     if (auto popup = SavesPopup::create(page)) popup->show();
+}
+
+// ----------------------------------------------------------------- InfoPopup
+
+InfoPopup* InfoPopup::create() {
+    auto ret = new InfoPopup();
+    if (ret->init()) {
+        ret->autorelease();
+        return ret;
+    }
+    delete ret;
+    return nullptr;
+}
+
+InfoPopup::~InfoPopup() {
+    if (m_counted) --g_open;
+}
+
+bool InfoPopup::init() {
+    if (!Popup::init(INFO_W, INFO_H)) return false;
+    m_counted = true;
+    ++g_open;
+
+    this->setID("info-popup"_spr);
+    this->setTitle("How to use");
+    auto at = [](float x, float y) { return fromCenter(INFO_W, INFO_H, x, y); };
+
+    auto summary = CCLabelBMFont::create(
+        "Move most of the game's buttons wherever you like.", "bigFont.fnt"
+    );
+    summary->limitLabelWidth(INFO_W - 40.f, .42f, .1f);
+    summary->setColor(ui::SOFT_TEXT);
+    summary->setID("summary"_spr);
+    m_mainLayer->addChildAtPosition(summary, Anchor::Center, at(INFO_W / 2, INFO_H - 52.f));
+
+    char const* const lines[] = {
+        "1. Tap the icon button (or press F8).",
+        "2. Tap a button, then drag it where you want.",
+        "3. Tap DONE to save your changes.",
+        "Drag the panel to move it. Tap - to shrink it.",
+        "Gameplay buttons: pause, open this, tap HIDE TOP.",
+        "UNDO goes back. RESET clears your changes.",
+        "SAVES keeps named layouts to load later.",
+    };
+    float y = INFO_H - 80.f;
+    for (auto line : lines) {
+        auto label = CCLabelBMFont::create(line, "bigFont.fnt");
+        label->limitLabelWidth(INFO_W - 52.f, .4f, .1f);
+        label->setAnchorPoint(CCPoint(0.f, .5f));
+        label->setID("info-line"_spr);
+        m_mainLayer->addChildAtPosition(label, Anchor::Center, at(26.f, y));
+        y -= 17.f;
+    }
+
+    // bottom-left: the Discord button, with the address written next to it
+    auto discord = makeItem(
+        ui::makeButton("DISCORD", 96.f, 28.f, ui::DISCORD, .45f),
+        [] { utils::web::openLinkInBrowser(DISCORD_URL); }
+    );
+    discord->setID("discord-button"_spr);
+    m_buttonMenu->addChildAtPosition(discord, Anchor::Center, at(20.f + 48.f, 28.f));
+
+    auto help = CCLabelBMFont::create("Questions, ideas or bugs?", "bigFont.fnt");
+    help->limitLabelWidth(INFO_W - 140.f, .38f, .1f);
+    help->setAnchorPoint(CCPoint(0.f, .5f));
+    help->setID("discord-help"_spr);
+    m_mainLayer->addChildAtPosition(help, Anchor::Center, at(128.f, 35.f));
+    auto address = CCLabelBMFont::create("discord.gg/xppM27hKrt", "bigFont.fnt");
+    address->limitLabelWidth(INFO_W - 140.f, .3f, .1f);
+    address->setColor(ui::SOFT_TEXT);
+    address->setAnchorPoint(CCPoint(0.f, .5f));
+    address->setID("discord-address"_spr);
+    m_mainLayer->addChildAtPosition(address, Anchor::Center, at(128.f, 21.f));
+    return true;
 }
 
 // ------------------------------------------------------------ SaveNamePopup

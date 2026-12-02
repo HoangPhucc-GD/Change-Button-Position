@@ -4,9 +4,13 @@ This mod lets you move most of the game's buttons, and it is still in testing, s
 
 Not supported yet: platformer controls, sliders and text inputs.
 
+## Community
+
+Questions, ideas and bug reports are welcome on [Discord](https://discord.gg/xppM27hKrt).
+
 ## How to use
 
-- Tap the **mod icon** button (or press **F8**) to open the editor.
+- Tap the **mod icon** button (or press **F8**) to open the editor. Tap **i** in the panel to see these steps again.
 - Tap a button, then drag it to a new place.
 - Tap **DONE** to save your changes.
 - Drag the panel to move it. Tap **-** to make it smaller.

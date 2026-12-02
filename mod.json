@@ -8,11 +8,12 @@
     },
     "id": "hoangphuccgd.change-button-position",
     "name": "Change Button Position",
-    "version": "v1.3.0",
+    "version": "v1.4.0",
     "developer": "HoangphuccGD",
     "description": "This mod lets you move most of the game's buttons, and it is still in testing, so it may have some bugs.",
     "links": {
-        "source": "https://github.com/HoangPhucc-GD/Change-Button-Position"
+        "source": "https://github.com/HoangPhucc-GD/Change-Button-Position",
+        "community": "https://discord.gg/xppM27hKrt"
     },
     "issues": {
         "info": "Report bugs and suggestions on GitHub.",

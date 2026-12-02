@@ -1,3 +1,8 @@
+# v1.4.0
+- The floating icon now has a black outline and a soft shadow.
+- New **i** button in the panel: opens a "How to use" guide.
+- Discord button in the guide, and the Discord link is now part of the mod page.
+
 # v1.3.0
 - The description now says exactly what the mod can and can't do.
 - Every node made by the mod has an ID prefixed with the mod ID.

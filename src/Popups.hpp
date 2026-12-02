@@ -44,6 +44,19 @@ private:
     bool m_counted = false;
 };
 
+// "How to use" with a Discord button
+class InfoPopup : public geode::Popup {
+public:
+    static InfoPopup* create();
+    ~InfoPopup();
+
+protected:
+    bool init();
+
+private:
+    bool m_counted = false;
+};
+
 // Asks for a name before saving. Empty name = "Save 1", "Save 2", ...
 class SaveNamePopup : public geode::Popup {
 public:

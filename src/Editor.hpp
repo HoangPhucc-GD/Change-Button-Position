@@ -42,6 +42,7 @@ private:
     void showHiddenLayers();
     void updatePanel();
     void openSaves();
+    void openInfo();
     float gridSize() const;
 
     geode::Ref<Hud> m_hud;
