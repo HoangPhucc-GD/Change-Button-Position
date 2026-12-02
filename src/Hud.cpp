@@ -24,6 +24,27 @@ namespace {
     constexpr float BORDER_W = 2.f;
 
     constexpr float FLOAT_SIZE = 32.f;
+
+    // Every node made by this mod gets an ID prefixed with the mod ID (via _spr),
+    // so other mods can find them and they never clash with other nodes.
+    void setActionId(CCNode* node, Action action) {
+        switch (action) {
+            case Action::Done: node->setID("done-button"_spr); break;
+            case Action::Collapse: node->setID("collapse-button"_spr); break;
+            case Action::Saves: node->setID("saves-button"_spr); break;
+            case Action::Undo: node->setID("undo-button"_spr); break;
+            case Action::Grid: node->setID("grid-button"_spr); break;
+            case Action::Layer: node->setID("hide-top-button"_spr); break;
+            case Action::ResetOne: node->setID("reset-one-button"_spr); break;
+            case Action::ResetPage: node->setID("reset-page-button"_spr); break;
+            case Action::ResetAll: node->setID("reset-all-button"_spr); break;
+            case Action::Left: node->setID("left-button"_spr); break;
+            case Action::Down: node->setID("down-button"_spr); break;
+            case Action::Right: node->setID("right-button"_spr); break;
+            case Action::Up: node->setID("up-button"_spr); break;
+            case Action::None: break;
+        }
+    }
 }
 
 Hud* Hud::create() {
@@ -48,6 +69,7 @@ Hud::Entry& Hud::addButton(
     entry.inBody = parent == m_body;
     entry.parts = ui::makeButton(text, width, height, color);
     entry.parts.node->setPosition(CCPoint(x + width / 2, y + height / 2));
+    setActionId(entry.parts.node, action);
     parent->addChild(entry.parts.node);
     m_entries.push_back(entry);
     return m_entries.back();
@@ -80,12 +102,15 @@ void Hud::fitPanel() {
 
 bool Hud::init() {
     if (!CCNode::init()) return false;
+    this->setID("hud"_spr);
 
     m_draw = CCDrawNode::create();
+    m_draw->setID("outlines"_spr);
     m_draw->setBlendFunc({ GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA });
     this->addChild(m_draw, 0);
 
     m_panel = CCNode::create();
+    m_panel->setID("panel"_spr);
     this->addChild(m_panel, 1);
     m_panelBorder = ui::roundedBox(PANEL_W, FULL_H, ui::BORDER, 255);
     m_panelBackground = ui::roundedBox(PANEL_W, FULL_H, ui::PANEL, 244);
@@ -93,8 +118,10 @@ bool Hud::init() {
     if (m_panelBackground) m_panel->addChild(m_panelBackground, 1);
 
     m_header = CCNode::create();
+    m_header->setID("header"_spr);
     m_panel->addChild(m_header, 2);
     m_body = CCNode::create();
+    m_body->setID("body"_spr);
     m_panel->addChild(m_body, 2);
 
     // header: a lighter strip with the icon, the title and the main buttons
@@ -115,6 +142,7 @@ bool Hud::init() {
     float const titleX = PAD + 24.f;
     auto title = CCLabelBMFont::create("Change Button Position", "goldFont.fnt");
     title->limitLabelWidth(savesX - titleX - 5.f, .5f, .1f);
+    title->setID("title"_spr);
     title->setAnchorPoint(CCPoint(0.f, .5f));
     title->setPosition(CCPoint(titleX, ROW_H / 2 + 1.f));
     m_header->addChild(title);
@@ -153,11 +181,13 @@ bool Hud::init() {
     this->addArrow(Action::Right, padX + 2 * (ARROW_W + GAP), ROW2_Y, 180.f, ">");
 
     m_status = CCLabelBMFont::create(" ", "bigFont.fnt");
+    m_status->setID("status"_spr);
     m_status->setPosition(CCPoint(PANEL_W / 2, PAD + FOOTER_H / 2));
     m_body->addChild(m_status);
 
     // floating button = mod icon
     m_floating = CCNode::create();
+    m_floating->setID("floating-button"_spr);
     m_floating->setContentSize(CCSize(FLOAT_SIZE, FLOAT_SIZE));
     if (auto icon = ui::modIcon(FLOAT_SIZE)) {
         icon->setPosition(CCPoint(FLOAT_SIZE / 2, FLOAT_SIZE / 2));

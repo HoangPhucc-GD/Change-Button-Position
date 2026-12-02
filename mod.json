@@ -8,9 +8,16 @@
     },
     "id": "hoangphuccgd.change-button-position",
     "name": "Change Button Position",
-    "version": "v1.2.0",
+    "version": "v1.3.0",
     "developer": "HoangphuccGD",
-    "description": "This mod can help you change position any button in game, this mod in testing phase so this mod can have some bugs",
+    "description": "This mod lets you move most of the game's buttons, and it is still in testing, so it may have some bugs.",
+    "links": {
+        "source": "https://github.com/HoangPhucc-GD/Change-Button-Position"
+    },
+    "issues": {
+        "info": "Report bugs and suggestions on GitHub.",
+        "url": "https://github.com/HoangPhucc-GD/Change-Button-Position/issues"
+    },
     "tags": ["universal", "interface", "customization", "offline"],
     "dependencies": {
         "geode.node-ids": ">=v1.24.0"

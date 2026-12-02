@@ -61,6 +61,7 @@ bool SavesPopup::init(int page) {
     m_counted = true;
     ++g_open;
 
+    this->setID("saves-popup"_spr);
     this->setTitle("Saves");
     auto at = [](float x, float y) { return fromCenter(LIST_W, LIST_H, x, y); };
 
@@ -74,10 +75,12 @@ bool SavesPopup::init(int page) {
         // an empty list tells the player what to do next
         auto title = CCLabelBMFont::create("No saves yet", "bigFont.fnt");
         title->setScale(.6f);
+        title->setID("empty-title"_spr);
         m_mainLayer->addChildAtPosition(title, Anchor::Center, CCPoint(0.f, 16.f));
         auto hint = CCLabelBMFont::create("Tap SAVE to keep your current layout", "bigFont.fnt");
         hint->limitLabelWidth(LIST_W - 40.f, .4f, .1f);
         hint->setColor(ui::SOFT_TEXT);
+        hint->setID("empty-hint"_spr);
         m_mainLayer->addChildAtPosition(hint, Anchor::Center, CCPoint(0.f, -8.f));
     }
 
@@ -90,6 +93,7 @@ bool SavesPopup::init(int page) {
         auto row = CCNode::create();
         row->setContentSize(CCSize(ROW_W, ROW_H));
         row->setAnchorPoint(CCPoint(.5f, .5f));
+        row->setID("save-row"_spr);
         if (auto background = ui::roundedBox(ROW_W, ROW_H, ui::ROW, 255)) {
             row->addChild(background, 0);
         }
@@ -119,6 +123,8 @@ bool SavesPopup::init(int page) {
         std::string const saveName = save.name;
         auto loadItem = makeItem(loadButton, [this, saveName] { this->onLoad(saveName); });
         auto removeItem = makeItem(removeButton, [this, i] { this->onDelete(i); });
+        loadItem->setID("load-button"_spr);
+        removeItem->setID("delete-button"_spr);
         m_buttonMenu->addChildAtPosition(loadItem, Anchor::Center,
             at(rightEdge - 62.f - 6.f - 28.f, y));
         m_buttonMenu->addChildAtPosition(removeItem, Anchor::Center,
@@ -135,16 +141,20 @@ bool SavesPopup::init(int page) {
     auto next = makeItem(ui::makeButton(">", 26.f, 24.f, ui::STEEL, .5f), [this] {
         this->showPage(m_page + 1);
     });
+    previous->setID("previous-page-button"_spr);
+    next->setID("next-page-button"_spr);
     m_buttonMenu->addChildAtPosition(previous, Anchor::Center, at(36.f, BOTTOM_Y));
     m_buttonMenu->addChildAtPosition(next, Anchor::Center, at(100.f, BOTTOM_Y));
     m_pageLabel = CCLabelBMFont::create("1/1", "bigFont.fnt");
     m_pageLabel->setScale(.5f);
+    m_pageLabel->setID("page-label"_spr);
     m_mainLayer->addChildAtPosition(m_pageLabel, Anchor::Center, at(68.f, BOTTOM_Y));
     m_navNodes = { previous, next, m_pageLabel };
 
     auto saveItem = makeItem(
         ui::makeButton("SAVE", 110.f, 28.f, ui::GOLD, .5f), [this] { this->onSave(); }
     );
+    saveItem->setID("save-button"_spr);
     m_buttonMenu->addChildAtPosition(
         saveItem, Anchor::Center, at(LIST_W - 22.f - 55.f, BOTTOM_Y)
     );
@@ -241,12 +251,14 @@ bool SaveNamePopup::init(std::function<void(std::string const&)> onSaved) {
     ++g_open;
     m_onSaved = std::move(onSaved);
 
+    this->setID("save-name-popup"_spr);
     this->setTitle("Name your save");
     auto at = [](float x, float y) { return fromCenter(NAME_W, NAME_H, x, y); };
     auto const fallback = SaveStore::get().defaultName();
 
     // the default name is the placeholder: leave the box empty to use it
     m_input = TextInput::create(220.f, fallback, "bigFont.fnt");
+    m_input->setID("name-input"_spr);
     m_input->setMaxCharCount(20);
     m_input->setFilter("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 _-.");
     m_input->setEnterCallback([this](std::string const&) { this->confirm(); });
@@ -257,6 +269,7 @@ bool SaveNamePopup::init(std::function<void(std::string const&)> onSaved) {
     );
     hint->limitLabelWidth(NAME_W - 40.f, .4f, .1f);
     hint->setColor(ui::SOFT_TEXT);
+    hint->setID("name-hint"_spr);
     m_mainLayer->addChildAtPosition(hint, Anchor::Center, at(NAME_W / 2, 72.f));
 
     auto cancel = makeItem(
@@ -266,6 +279,8 @@ bool SaveNamePopup::init(std::function<void(std::string const&)> onSaved) {
     auto save = makeItem(
         ui::makeButton("SAVE", 100.f, 28.f, ui::GOLD, .5f), [this] { this->confirm(); }
     );
+    cancel->setID("cancel-button"_spr);
+    save->setID("confirm-button"_spr);
     m_buttonMenu->addChildAtPosition(cancel, Anchor::Center, at(NAME_W / 2 - 62.f, 34.f));
     m_buttonMenu->addChildAtPosition(save, Anchor::Center, at(NAME_W / 2 + 62.f, 34.f));
     return true;

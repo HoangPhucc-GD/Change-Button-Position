@@ -2,7 +2,7 @@
 
 A Geode mod for Geometry Dash 2.2091, by **HoangphuccGD**.
 
-This mod can help you change position any button in game, this mod in testing phase so this mod can have some bugs
+This mod lets you move most of the game's buttons, and it is still in testing, so it may have some bugs.
 
 ## Features
 - Drag buttons in menus, popups, the pause menu, the editor and gameplay UI
@@ -28,6 +28,12 @@ Don't press ESC or Space while editing (only mouse and touch are blocked).
 - **DELETE** needs two taps (the second says SURE?).
 - Saves are stored with the mod's data, so they stay after you close the game.
 
+## How the code works
+See [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
+
+## Development
+This mod was written with the help of an AI assistant (Claude, by Anthropic).
+
 ## Limitations
 - Only `CCMenuItem` buttons (most GD buttons). Platformer joystick/buttons,
   sliders, text inputs and `geode::Button` are not supported.
@@ -42,3 +48,5 @@ Android: `Android/media/com.geode.launcher/game/geode/mods/`
 Windows: `<Geometry Dash folder>/geode/mods/`
 
 To change the icon, replace `logo.png` and `resources/mod-icon.png` (square images).
+
+Bugs and suggestions: https://github.com/HoangPhucc-GD/Change-Button-Position/issues

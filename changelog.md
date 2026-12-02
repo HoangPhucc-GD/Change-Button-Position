@@ -1,3 +1,9 @@
+# v1.3.0
+- The description now says exactly what the mod can and can't do.
+- Every node made by the mod has an ID prefixed with the mod ID.
+- Added source code and issue links.
+- Added documentation of how the code works (docs/HOW-IT-WORKS.md).
+
 # v1.2.0
 - New mod icon.
 - Saves: keep as many named layouts as you want and load them any time.

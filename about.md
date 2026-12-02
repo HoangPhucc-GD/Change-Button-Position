@@ -1,6 +1,8 @@
 # Change Button Position
 
-This mod can help you change position any button in game, this mod in testing phase so this mod can have some bugs
+This mod lets you move most of the game's buttons, and it is still in testing, so it may have some bugs.
+
+Not supported yet: platformer controls, sliders and text inputs.
 
 ## How to use
 

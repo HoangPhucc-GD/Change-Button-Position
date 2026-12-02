@@ -79,7 +79,7 @@ namespace ui {
         }
 
         button.label = CCLabelBMFont::create(text.c_str(), "bigFont.fnt");
-        button.node->addChild(button.label, 2);
+        if (button.label) button.node->addChild(button.label, 2);
         setButtonText(button, text, labelScale);
         setButtonPressed(button, false);
         return button;
